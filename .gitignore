@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/venv/
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Next.js / Node
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+
+# Runtime data and logs
+*.log
+*.db
+*.sqlite
+*.sqlite3
+*.pkl
+
+# Environment / local config
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

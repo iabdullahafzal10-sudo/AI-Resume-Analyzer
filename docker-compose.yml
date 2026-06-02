@@ -1,0 +1,86 @@
+services:
+  # Relational SQL Database Storage Layer
+  db:
+    image: postgres:15-alpine
+    container_name: resume_postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: ai_resume
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ai_resume"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - resume_network
+
+  # Redis In-Memory Memory Cache & Async Task Queue
+  redis:
+    image: redis:7-alpine
+    container_name: resume_redis_cache
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - resume_network
+
+  # FastAPI Backend Web Gateway
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: resume_fastapi_backend
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:password123@db:5432/ai_resume
+      - REDIS_URL=redis://redis:6379/0
+      - JWT_SECRET=558a7e6a-3f00-4134-aad7-2ec61cf2441b_enterprise_jwt_secret_key_9901
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ENVIRONMENT=production
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - resume_network
+
+  # Next.js 15 Premium User Portal
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: resume_nextjs_frontend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+      - NEXT_TELEMETRY_DISABLED=1
+    depends_on:
+      - backend
+    networks:
+      - resume_network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  resume_network:
+    driver: bridge
